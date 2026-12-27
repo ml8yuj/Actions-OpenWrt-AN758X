@@ -14,6 +14,29 @@
 set -Eeuo pipefail
 IFS=$'\n\t'
 
+# ---------------------------------------------------------
+# 修复：immortalwrt/packages master 已移除 lang/rust，
+#       而 feeds/pon_userspace/airoha-pon-daemons 依赖
+#       feeds/packages/lang/rust/rust-package.mk
+# ---------------------------------------------------------
+if [ ! -f feeds/packages/lang/rust/rust-package.mk ]; then
+  echo ">>> feeds missing lang/rust, fetching from openwrt-24.10 branch"
+  RUST_TMP="$(mktemp -d)"
+  if git clone --depth=1 -b openwrt-24.10 \
+      https://github.com/immortalwrt/packages.git "${RUST_TMP}/pkg"; then
+    mkdir -p feeds/packages/lang
+    rm -rf feeds/packages/lang/rust
+    cp -r "${RUST_TMP}/pkg/lang/rust" feeds/packages/lang/rust
+    rm -rf "${RUST_TMP}"
+    ( ./scripts/feeds index && ./scripts/feeds install -f rust ) >/dev/null 2>&1 || true
+    echo ">>> lang/rust restored"
+  else
+    rm -rf "${RUST_TMP}"
+    echo ">>> ERROR: failed to restore lang/rust" >&2
+    exit 1
+  fi
+fi
+
 readonly SCRIPT_START=$(date +%s)
 readonly PKG_DIR="$(pwd)/package/custom"      # 绝对路径，中途 cd 不失效
 readonly PKGINFO="tmp/.packageinfo"
