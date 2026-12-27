@@ -14,6 +14,12 @@
 set -Eeuo pipefail
 IFS=$'\n\t'
 
+# 让 runner 预装的 rustup 具备 aarch64 musl 目标（否则 cargo 编译报 can't find crate for `core`）
+if command -v rustup >/dev/null 2>&1; then
+  echo ">>> rustup target add aarch64-unknown-linux-musl"
+  rustup target add aarch64-unknown-linux-musl || echo ">>> rustup target add 失败，继续"
+fi
+
 # ---------------------------------------------------------
 # 修复：immortalwrt/packages master 已移除 lang/rust，
 #       而 feeds/pon_userspace/airoha-pon-daemons 依赖
